@@ -5,7 +5,8 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
       const savedUser = localStorage.getItem("user");
-      return savedUser ? JSON.parse(savedUser) : null;
+      const token = localStorage.getItem("shelfshare_token");
+      return savedUser && token ? JSON.parse(savedUser) : null;
     } catch {
       return null;
     }
