@@ -244,3 +244,14 @@ npm --prefix client run lint
 # Check server health locally (when server is running)
 curl http://localhost:5000/health
 ```
+
+## Build an Android APK with GitHub Actions
+
+The repository includes a manual Android build workflow, so you do not need to install Android Studio just to produce a debug APK.
+
+1. Deploy the backend and configure its private `JWT_SECRET` and database environment variables.
+2. Open the repository's **Actions** tab and select **Build ShelfShare Android APK**.
+3. Choose **Run workflow** and enter the deployed backend API URL, including the `/api` suffix (for example, `https://your-backend.onrender.com/api`).
+4. After the workflow succeeds, open its run and download the `shelfshare-debug-apk` artifact.
+
+This workflow produces an installable **debug APK** for testing. A release APK signed for distribution requires a private signing key and secure GitHub Actions secrets; never commit or share that key in source code.
