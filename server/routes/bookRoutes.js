@@ -8,7 +8,7 @@ router.get("/search", searchBooks);
 router.get("/:id", getBookById);
 router.use(authenticate);
 router.post("/add", addBook);
-router.get("/user/:userId", getUserBooks);
+router.get("/mine", getUserBooks);
 router.put("/:id", updateBook);
 router.delete("/:id", deleteBook);
 
