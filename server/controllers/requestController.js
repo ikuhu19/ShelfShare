@@ -24,7 +24,7 @@ const sendRequest = (req, res) => {
 
 const getRequests = (req, res) => {
   const sql = `SELECT er.id, er.status, er.request_date, er.book_id, b.title, b.image, b.category,
-    u.id AS requester_id, u.name AS requester, u.email AS requester_email, u.phone AS requester_phone, u.college AS requester_college
+    u.id AS requester_id, u.name AS requester, CASE WHEN er.status='Accepted' THEN u.email ELSE NULL END AS requester_email, CASE WHEN er.status='Accepted' THEN u.phone ELSE NULL END AS requester_phone, u.college AS requester_college
     FROM exchange_requests er JOIN books b ON er.book_id=b.id JOIN users u ON er.requester_id=u.id
     WHERE b.user_id=? ORDER BY er.request_date DESC`;
   db.query(sql, [req.user.id], (err, rows) => {
@@ -35,7 +35,7 @@ const getRequests = (req, res) => {
 
 const getSentRequests = (req, res) => {
   const sql = `SELECT er.id, er.status, er.request_date, er.book_id, b.title, b.author, b.image, b.category,
-    u.name AS owner_name, u.email AS owner_email, u.phone AS owner_phone, u.college AS owner_college
+    u.name AS owner_name, CASE WHEN er.status='Accepted' THEN u.email ELSE NULL END AS owner_email, CASE WHEN er.status='Accepted' THEN u.phone ELSE NULL END AS owner_phone, u.college AS owner_college
     FROM exchange_requests er JOIN books b ON er.book_id=b.id JOIN users u ON b.user_id=u.id
     WHERE er.requester_id=? ORDER BY er.request_date DESC`;
   db.query(sql, [req.user.id], (err, rows) => {
