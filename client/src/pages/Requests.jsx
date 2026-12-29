@@ -19,8 +19,8 @@ function Requests() {
     let isMounted = true;
 
     Promise.all([
-      API.get(`/requests/${user.id}`).catch(() => ({ data: { requests: [] } })),
-      API.get(`/requests/sent/${user.id}`).catch(() => ({ data: { requests: [] } }))
+      API.get("/requests").catch(() => ({ data: { requests: [] } })),
+      API.get("/requests/sent").catch(() => ({ data: { requests: [] } }))
     ])
       .then(([recRes, sentRes]) => {
         if (!isMounted) return;
