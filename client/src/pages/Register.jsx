@@ -89,9 +89,10 @@ function Register() {
               id="reg-password"
               name="password"
               type={showPassword ? "text" : "password"}
-              placeholder="Minimum 6 characters"
+              placeholder="Minimum 8 characters"
               value={user.password}
               onChange={handleChange}
+              minLength={8}
               required
             />
           </div>
