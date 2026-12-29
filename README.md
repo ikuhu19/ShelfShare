@@ -87,6 +87,7 @@ DB_USER=root
 DB_PASSWORD=your_local_password
 DB_NAME=shelfshare
 DB_SSL=false
+JWT_SECRET=replace_with_a_random_secret_at_least_32_characters
 ```
 
 **Frontend (`client/.env`):**
@@ -126,6 +127,7 @@ npm run dev
    | Key | Value / Description |
    |---|---|
    | `NODE_ENV` | `production` |
+   | `JWT_SECRET` | A randomly generated secret of at least 32 characters (keep private) |
    | `PORT` | `5000` (or Render default) |
    | `CORS_ORIGIN` | `https://your-shelfshare.vercel.app` (your deployed Vercel URL) |
    | `DATABASE_URL` | Your cloud MySQL connection string (e.g. from TiDB/Aiven/Railway) |
@@ -225,7 +227,8 @@ From Android Studio:
 - **Connection Pool**: Resilient against cloud database timeouts and connection drops.
 - **Strict CORS**: In production, requests are limited to your configured frontend domains.
 - **Input Sanitization**: MySQL queries use parameterized prepared statements (`?` placeholders) across all controllers to prevent SQL injection.
-- **Password Protection**: Passwords are encrypted with `bcrypt` (salt rounds: 10) before storage.
+- **Password Protection**: Passwords are hashed with `bcrypt` before storage.
+- **Authentication**: Protected API routes require a signed bearer token. Configure `JWT_SECRET` (at least 32 random characters) in every backend environment; never commit the real value.
 
 ---
 
