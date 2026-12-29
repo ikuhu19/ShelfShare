@@ -1,29 +1,15 @@
 const express = require("express");
-
 const router = express.Router();
-
-const {
-    addBook,
-    getBooks,
-    searchBooks,
-    getBookById,
-    getUserBooks,
-    updateBook,
-    deleteBook
-} = require("../controllers/bookController");
-
-router.post("/add", addBook);
+const { authenticate } = require("../middleware/auth");
+const { addBook, getBooks, searchBooks, getBookById, getUserBooks, updateBook, deleteBook } = require("../controllers/bookController");
 
 router.get("/all", getBooks);
-
 router.get("/search", searchBooks);
-
-router.get("/user/:userId", getUserBooks);
-
 router.get("/:id", getBookById);
-
+router.use(authenticate);
+router.post("/add", addBook);
+router.get("/mine", getUserBooks);
 router.put("/:id", updateBook);
-
 router.delete("/:id", deleteBook);
 
 module.exports = router;

@@ -59,8 +59,7 @@ function BookDetails() {
     try {
       setRequesting(true);
       const response = await API.post("/requests/send", {
-        book_id: book.id,
-        requester_id: user.id
+        book_id: book.id
       });
       alert(response.data.message || "Exchange request sent successfully!");
       setRequestSuccess(true);

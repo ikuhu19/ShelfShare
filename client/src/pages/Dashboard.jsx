@@ -21,9 +21,9 @@ function Dashboard() {
     let isMounted = true;
 
     Promise.all([
-      API.get(`/books/user/${user.id}`).catch(() => ({ data: { books: [] } })),
-      API.get(`/requests/${user.id}`).catch(() => ({ data: { requests: [] } })),
-      API.get(`/requests/sent/${user.id}`).catch(() => ({ data: { requests: [] } }))
+      API.get("/books/mine").catch(() => ({ data: { books: [] } })),
+      API.get("/requests").catch(() => ({ data: { requests: [] } })),
+      API.get("/requests/sent").catch(() => ({ data: { requests: [] } }))
     ])
       .then(([booksRes, receivedRes, sentRes]) => {
         if (!isMounted) return;

@@ -1,114 +1,67 @@
 const db = require("../config/db");
 const bcrypt = require("bcrypt");
+const { createToken } = require("../middleware/auth");
 
-// Register User
 const registerUser = async (req, res) => {
-    try {
-        const { name, email, password, phone, college } = req.body;
-
-        // Check if email already exists
-        db.query(
-            "SELECT * FROM users WHERE email = ?",
-            [email],
-            async (err, result) => {
-                if (err) {
-                    return res.status(500).json({
-                        success: false,
-                        message: err.message,
-                    });
-                }
-
-                if (result.length > 0) {
-                    return res.status(400).json({
-                        success: false,
-                        message: "Email already exists",
-                    });
-                }
-
-                const hashedPassword = await bcrypt.hash(password, 10);
-
-                const sql = `
-                    INSERT INTO users
-                    (name,email,password,phone,college)
-                    VALUES (?,?,?,?,?)
-                `;
-
-                db.query(
-                    sql,
-                    [name, email, hashedPassword, phone, college],
-                    (err, result) => {
-                        if (err) {
-                            return res.status(500).json({
-                                success: false,
-                                message: err.message,
-                            });
-                        }
-
-                        res.status(201).json({
-                            success: true,
-                            message: "User Registered Successfully!",
-                        });
-                    }
-                );
-            }
-        );
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message,
-        });
+  try {
+    const { name, email, password, phone, college } = req.body || {};
+    if (typeof name !== "string" || !name.trim() ||
+        typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+        typeof password !== "string" || password.length < 8) {
+      return res.status(400).json({ success: false, message: "Enter a valid name and email, and a password of at least 8 characters." });
     }
+
+    db.query("SELECT id FROM users WHERE email = ?", [email.trim().toLowerCase()], async (err, rows) => {
+      if (err) return res.status(500).json({ success: false, message: "Unable to register right now." });
+      if (rows.length) return res.status(409).json({ success: false, message: "Email already exists." });
+
+      try {
+        const hashedPassword = await bcrypt.hash(password, 12);
+        db.query(
+          "INSERT INTO users (name, email, password, phone, college) VALUES (?, ?, ?, ?, ?)",
+          [name.trim(), email.trim().toLowerCase(), hashedPassword,
+            typeof phone === "string" ? phone.trim() : "",
+            typeof college === "string" ? college.trim() : ""],
+          (insertErr) => {
+            if (insertErr) return res.status(500).json({ success: false, message: "Unable to create your account." });
+            return res.status(201).json({ success: true, message: "User Registered Successfully!" });
+          }
+        );
+      } catch (hashError) {
+        return res.status(500).json({ success: false, message: "Unable to register right now." });
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Unable to register right now." });
+  }
 };
 
-// Login User
 const loginUser = (req, res) => {
-    const { email, password } = req.body;
+  const { email, password } = req.body || {};
+  if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
+    return res.status(400).json({ success: false, message: "Email and password are required." });
+  }
 
-    db.query(
-        "SELECT * FROM users WHERE email = ?",
-        [email],
-        async (err, result) => {
-            if (err) {
-                return res.status(500).json({
-                    success: false,
-                    message: err.message,
-                });
-            }
+  db.query("SELECT * FROM users WHERE email = ?", [email.trim().toLowerCase()], async (err, rows) => {
+    if (err) return res.status(500).json({ success: false, message: "Unable to log in right now." });
+    if (!rows.length) return res.status(401).json({ success: false, message: "Invalid email or password." });
 
-            if (result.length === 0) {
-                return res.status(400).json({
-                    success: false,
-                    message: "User not found",
-                });
-            }
+    try {
+      const user = rows[0];
+      const matches = await bcrypt.compare(password, user.password);
+      if (!matches) return res.status(401).json({ success: false, message: "Invalid email or password." });
 
-            const user = result[0];
-
-            const isMatch = await bcrypt.compare(password, user.password);
-
-            if (!isMatch) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid Password",
-                });
-            }
-
-            res.status(200).json({
-                success: true,
-                message: "Login Successful",
-                user: {
-                    id: user.id,
-                    name: user.name,
-                    email: user.email,
-                    phone: user.phone,
-                    college: user.college,
-                },
-            });
-        }
-    );
+      const token = createToken(user.id);
+      return res.status(200).json({
+        success: true,
+        message: "Login Successful",
+        token,
+        user: { id: user.id, name: user.name, email: user.email, phone: user.phone, college: user.college }
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: "Unable to log in right now." });
+    }
+  });
 };
 
-module.exports = {
-    registerUser,
-    loginUser,
-};
+module.exports = { registerUser, loginUser };

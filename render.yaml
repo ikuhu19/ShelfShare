@@ -1,8 +1,10 @@
 services:
   # ShelfShare Backend API Service
   - type: web
-    name: shelfshare-backend
+    name: ShelfShare
     env: node
+    plan: free
+    region: virginia
     rootDir: server
     buildCommand: npm install
     startCommand: npm start
@@ -10,6 +12,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: JWT_SECRET
+        generateValue: true
       - key: CORS_ORIGIN
         sync: false
       - key: DATABASE_URL
@@ -26,4 +30,3 @@ services:
         sync: false
       - key: DB_SSL
         sync: false
-

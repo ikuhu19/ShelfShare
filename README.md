@@ -87,6 +87,7 @@ DB_USER=root
 DB_PASSWORD=your_local_password
 DB_NAME=shelfshare
 DB_SSL=false
+JWT_SECRET=replace_with_a_random_secret_at_least_32_characters
 ```
 
 **Frontend (`client/.env`):**
@@ -126,6 +127,7 @@ npm run dev
    | Key | Value / Description |
    |---|---|
    | `NODE_ENV` | `production` |
+   | `JWT_SECRET` | A randomly generated secret of at least 32 characters (keep private) |
    | `PORT` | `5000` (or Render default) |
    | `CORS_ORIGIN` | `https://your-shelfshare.vercel.app` (your deployed Vercel URL) |
    | `DATABASE_URL` | Your cloud MySQL connection string (e.g. from TiDB/Aiven/Railway) |
@@ -225,7 +227,8 @@ From Android Studio:
 - **Connection Pool**: Resilient against cloud database timeouts and connection drops.
 - **Strict CORS**: In production, requests are limited to your configured frontend domains.
 - **Input Sanitization**: MySQL queries use parameterized prepared statements (`?` placeholders) across all controllers to prevent SQL injection.
-- **Password Protection**: Passwords are encrypted with `bcrypt` (salt rounds: 10) before storage.
+- **Password Protection**: Passwords are hashed with `bcrypt` before storage.
+- **Authentication**: Protected API routes require a signed bearer token. Configure `JWT_SECRET` (at least 32 random characters) in every backend environment; never commit the real value.
 
 ---
 
@@ -241,3 +244,14 @@ npm --prefix client run lint
 # Check server health locally (when server is running)
 curl http://localhost:5000/health
 ```
+
+## Build an Android APK with GitHub Actions
+
+The repository includes a manual Android build workflow, so you do not need to install Android Studio just to produce a debug APK.
+
+1. Deploy the backend and configure its private `JWT_SECRET` and database environment variables.
+2. Open the repository's **Actions** tab and select **Build ShelfShare Android APK**.
+3. Choose **Run workflow** and enter the deployed backend API URL, including the `/api` suffix (for example, `https://your-backend.onrender.com/api`).
+4. After the workflow succeeds, open its run and download the `shelfshare-debug-apk` artifact.
+
+This workflow produces an installable **debug APK** for testing. A release APK signed for distribution requires a private signing key and secure GitHub Actions secrets; never commit or share that key in source code.

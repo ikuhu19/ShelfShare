@@ -10,40 +10,65 @@ const bookRoutes = require("./routes/bookRoutes");
 
 const app = express();
 
-// Configure CORS for production (Vercel domain & Capacitor) and local development
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim().replace(/\/$/, ""))
+// Read configured browser origins and always include the origins used by
+// Capacitor's Android WebView (androidScheme: "https").
+const configuredOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean)
   : [
       "http://localhost:5173",
       "http://127.0.0.1:5173",
       "http://localhost:3000",
-      "capacitor://localhost",
-      "http://localhost",
     ];
+
+const allowedOrigins = [
+  ...configuredOrigins,
+  "capacitor://localhost",
+  "https://localhost",
+  "http://localhost",
+];
+
+const isAllowedOrigin = (origin) => {
+  if (allowedOrigins.includes(origin)) return true;
+
+  // Support explicitly configured preview patterns such as
+  // https://*.vercel.app without accepting arbitrary origins.
+  return allowedOrigins.some((allowed) => {
+    const wildcardMatch = allowed.match(/^(https?):\/\/\*\.([^/]+)$/);
+    if (!wildcardMatch) return false;
+
+    try {
+      const candidate = new URL(origin);
+      const [, protocol, domain] = wildcardMatch;
+      return (
+        candidate.protocol === `${protocol}:` &&
+        candidate.hostname.endsWith(`.${domain}`) &&
+        candidate.hostname !== domain &&
+        candidate.port === ""
+      );
+    } catch {
+      return false;
+    }
+  });
+};
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, server-to-server)
+      // Requests without an Origin header (for example health checks and
+      // server-to-server calls) are not subject to browser CORS enforcement.
       if (!origin) return callback(null, true);
 
-      // In development or if wildcard origin is configured
-      if (process.env.NODE_ENV !== "production" || allowedOrigins.includes("*")) {
+      // Keep local development convenient, but never bypass the allow-list
+      // in production.
+      if (process.env.NODE_ENV !== "production") {
         return callback(null, true);
       }
 
-      const isAllowed = allowedOrigins.some((allowed) => {
-        if (allowed === origin) return true;
-        // Allow Vercel preview deploys matching pattern if provided
-        if (allowed.startsWith("*.") && origin.endsWith(allowed.slice(1))) return true;
-        return false;
-      });
-
-      if (isAllowed) {
-        callback(null, true);
-      } else {
-        callback(null, true); // Permissive fallback to prevent breaking mobile web clients while logging
+      if (isAllowedOrigin(origin)) {
+        return callback(null, true);
       }
+
+      return callback(new Error("Origin not allowed by CORS"));
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
@@ -74,10 +99,20 @@ app.use("/api/requests", requestRoutes);
 
 // Safe Production Error Handler
 app.use((err, req, res, next) => {
+  if (err.message === "Origin not allowed by CORS") {
+    return res.status(403).json({
+      success: false,
+      message: "This origin is not allowed to access ShelfShare.",
+    });
+  }
+
   console.error("Unhandled Server Error:", err);
   res.status(err.status || 500).json({
     success: false,
-    message: process.env.NODE_ENV === "production" ? "Internal Server Error" : err.message,
+    message:
+      process.env.NODE_ENV === "production"
+        ? "Internal Server Error"
+        : err.message,
   });
 });
 

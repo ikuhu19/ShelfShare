@@ -48,8 +48,7 @@ function AddBook() {
     try {
       setSubmitting(true);
       const response = await API.post("/books/add", {
-        ...book,
-        user_id: user.id
+        ...book
       });
 
       alert("Book Added Successfully 📚!");

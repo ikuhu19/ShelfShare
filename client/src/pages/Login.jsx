@@ -28,7 +28,7 @@ function Login() {
       setLoading(true);
       const response = await API.post("/users/login", user);
 
-      login(response.data.user);
+      login(response.data.user, response.data.token);
       alert("Login Successful 🎉 Welcome back!");
       navigate("/dashboard");
     } catch (error) {
