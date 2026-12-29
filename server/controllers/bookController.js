@@ -77,7 +77,13 @@ const updateBook = (req, res) => {
       typeof image === "string" ? image.trim() : "", req.params.id, req.user.id],
     (err, result) => {
       if (err) return res.status(500).json({ success: false, message: "Unable to update this book." });
-      if (!result.affectedRows) return res.status(404).json({ success: false, message: "Book not found or you do not own it." });
+      if (!result.affectedRows) {
+        return db.query("SELECT id FROM books WHERE id=? AND user_id=?", [req.params.id, req.user.id], (checkErr, rows) => {
+          if (checkErr) return res.status(500).json({ success: false, message: "Unable to verify book ownership." });
+          if (!rows.length) return res.status(404).json({ success: false, message: "Book not found or you do not own it." });
+          return res.status(200).json({ success: true, message: "Book Updated Successfully" });
+        });
+      }
       return res.status(200).json({ success: true, message: "Book Updated Successfully" });
     }
   );
