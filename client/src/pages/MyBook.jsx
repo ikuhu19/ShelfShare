@@ -16,7 +16,7 @@ function MyBook() {
 
     let isMounted = true;
 
-    API.get(`/books/user/${user.id}`)
+    API.get("/books/mine")
       .then((response) => {
         if (!isMounted) return;
         setBooks(response.data.books || []);
